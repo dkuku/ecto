@@ -205,7 +205,8 @@ defmodule Ecto.Query.PlannerTest do
         having: f.title == ^"having",
         order_by: [asc: fragment("?", ^"order_by")],
         limit: ^0,
-        offset: ^1
+        offset: ^1,
+        comment: "comment"
 
     {_query, cast_params, dump_params, _key} = plan(query)
 
@@ -640,6 +641,26 @@ defmodule Ecto.Query.PlannerTest do
     query = from(v in values([%{id: 1}], %{id: :integer}))
     {_query, _params, key} = Planner.plan(query, :all, Ecto.TestAdapter)
     assert key == :nocache
+  end
+
+  test "plan: static comments are cacheable" do
+    {_query, _params, key} =
+      Post
+      |> select([p], p.id)
+      |> comment("cacheable")
+      |> Planner.plan(:all, Ecto.TestAdapter)
+
+    assert key != :nocache
+  end
+
+  test "plan: dynamic atom comments are cacheable" do
+    {_query, _params, key} =
+      Post
+      |> select([p], p.id)
+      |> comment(:comment)
+      |> Planner.plan(:all, Ecto.TestAdapter)
+
+    assert key != :nocache
   end
 
   test "plan: normalizes prefixes" do
